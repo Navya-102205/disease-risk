@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disease Risk Prediction System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: #f5f5f5;
+            border-bottom: 2px solid #ddd;
+            flex-wrap: wrap;
+        }
+
+        .nav-tabs button {
+            padding: 15px 25px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .nav-tabs button:hover {
+            background: #e0e0e0;
+        }
+
+        .nav-tabs button.active {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+            margin-bottom: -2px;
+            background: white;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .tab-pane {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: white;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .metric-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .metric-card h3 {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .metric-card .value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .metric-card .subtext {
+            color: #999;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-top: 30px;
+            border-left: 5px solid #667eea;
+        }
+
+        .result-card.high-risk {
+            border-left-color: #ff6b6b;
+            background: #ffe0e0;
+        }
+
+        .result-card.moderate-risk {
+            border-left-color: #ffa500;
+            background: #fffacd;
+        }
+
+        .result-card.low-risk {
+            border-left-color: #51cf66;
+            background: #e8f5e9;
+        }
+
+        .risk-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin: 10px 0;
+            font-size: 1.2em;
+        }
+
+        .risk-badge.high-risk {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .risk-badge.moderate-risk {
+            background: #ffa500;
+            color: white;
+        }
+
+        .risk-badge.low-risk {
+            background: #51cf66;
+            color: white;
+        }
+
+        .risk-score {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 20px 0;
+        }
+
+        .chart-container {
+            position: relative;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+
+        .chart-container canvas {
+            max-height: 300px;
+        }
+
+        .risk-factors {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .risk-factors h4 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .risk-factors ul {
+            list-style: none;
+        }
+
+        .risk-factors li {
+            padding: 8px 0;
+            color: #666;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .risk-factors li:last-child {
+            border-bottom: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #eee;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        table thead {
+            background: #f5f5f5;
+        }
+
+        table th,
+        table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        table tr:hover {
+            background: #f9f9f9;
+        }
+
+        .recommendation {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .recommendation h5 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+
+        .recommendation p {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #c62828;
+        }
+
+        .success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #2e7d32;
+        }
+
+        .stat-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+
+        .stat-item label {
+            display: block;
+            color: #999;
+            font-size: 0.85em;
+            margin-bottom: 5px;
+        }
+
+        .stat-item value {
+            display: block;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            border-top: 1px solid #eee;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 Disease Risk Prediction System</h1>
+            <p>Advanced AI-Powered Health Analytics Platform</p>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('predict')">🔮 Predict Risk</button>
+        </div>
+
+        <div class="content">
+            <!-- PREDICT TAB -->
+            <div id="predict" class="tab-pane active">
+                <h2 style="margin-bottom: 20px;">Individual Patient Risk Assessment</h2>
+                <p style="color: #666; margin-bottom: 20px;">Enter patient health metrics to get an instant risk prediction.</p>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Age (years)</label>
+                        <input type="number" id="age" min="18" max="100" value="50">
+                    </div>
+                    <div class="form-group">
+                        <label>BMI (kg/m²)</label>
+                        <input type="number" id="bmi" min="15" max="50" step="0.1" value="27.5">
+                    </div>
+                    <div class="form-group">
+                        <label>Blood Pressure (mmHg)</label>
+                        <input type="number" id="blood-pressure" min="80" max="200" value="130">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Glucose Level (mg/dL)</label>
+                        <input type="number" id="glucose" min="60" max="300" value="120">
+                    </div>
+                    <div class="form-group">
+                        <label>Cholesterol (mg/dL)</label>
+                        <input type="number" id="cholesterol" min="100" max="400" value="200">
+                    </div>
+                    <div class="form-group">
+                        <label>Smoking Status</label>
+                        <select id="smoking">
+                            <option>No</option>
+                            <option>Yes</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Family History</label>
+                        <select id="family-history">
+                            <option>No</option>
+                            <option>Yes</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Existing Conditions</label>
+                        <select id="conditions">
+                            <option>No</option>
+                            <option>Diabetes</option>
+                            <option>Hypertension</option>
+                            <option>Heart Disease</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="predictRisk()" style="width: 100%; padding: 15px; font-size: 1.1em;">🔍 Analyze Risk</button>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px;">Analyzing patient data...</p>
+                </div>
+
+                <div id="prediction-results"></div>
+            </div>
+        </div>
+
+        <footer>
+            <p>🏥 Chronic Disease Risk Prediction System | Advanced AI-Powered Health Analytics</p>
+            <p><strong>Disclaimer:</strong> This system is for informational purposes only and should not replace professional medical advice.</p>
+        </footer>
+    </div>
+
+    <script>
+        let riskChart = null;
+        let metricsChart = null;
+        let confusionChart = null;
+        let classificationChart = null;
+        let importanceChart = null;
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-pane').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        async function predictRisk() {
+            const data = {
+                age: document.getElementById('age').value,
+                bmi: document.getElementById('bmi').value,
+                smoking_status: document.getElementById('smoking').value,
+                family_history: document.getElementById('family-history').value,
+                blood_pressure: document.getElementById('blood-pressure').value,
+                glucose_level: document.getElementById('glucose').value,
+                cholesterol: document.getElementById('cholesterol').value,
+                existing_conditions: document.getElementById('conditions').value
+            };
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('prediction-results').innerHTML = '';
+
+            try {
+                const response = await axios.post('/api/predict', data);
+                const result = response.data;
+
+                let riskClass = result.risk_category.toLowerCase().replace(' ', '-');
+                let resultHTML = `
+                    <div class="result-card ${riskClass}-risk">
+                        <h3>Risk Assessment Results</h3>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin: 20px 0;">
+                            <div>
+                                <h4>Risk Category</h4>
+                                <span class="risk-badge ${riskClass}-risk">${result.risk_category}</span>
+                            </div>
+                            <div>
+                                <h4>Risk Score</h4>
+                                <div class="risk-score">${result.risk_score}%</div>
+                            </div>
+                            <div>
+                                <h4>Confidence</h4>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: ${result.confidence}%"></div>
+                                </div>
+                                <p style="text-align: center; margin-top: 5px;">${result.confidence.toFixed(1)}%</p>
+                            </div>
+                        </div>
+                `;
+
+                // Probability distribution
+                resultHTML += `
+                    <div style="margin-top: 20px;">
+                        <h4>Prediction Probability Distribution</h4>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
+                `;
+
+                for (const [category, prob] of Object.entries(result.probabilities)) {
+                    const categoryClass = category.toLowerCase().replace(' ', '-');
+                    resultHTML += `
+                        <div style="text-align: center;">
+                            <p style="color: #666; font-size: 0.9em;">${category}</p>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${prob}%; background: linear-gradient(90deg, #667eea, #764ba2);"></div>
+                            </div>
+                            <p style="font-weight: bold;">${prob.toFixed(1)}%</p>
+                        </div>
+                    `;
+                }
+
+                resultHTML += `</div></div>`;
+
+                // Risk factors
+                if (result.risk_factors.length > 0) {
+                    resultHTML += `
+                        <div class="risk-factors">
+                            <h4>⚠️ Identified Risk Factors:</h4>
+                            <ul>
+                    `;
+                    result.risk_factors.forEach(factor => {
+                        resultHTML += `<li>• ${factor}</li>`;
+                    });
+                    resultHTML += `</ul></div>`;
+                } else {
+                    resultHTML += `<div class="success">✅ No major risk factors identified</div>`;
+                }
+
+                // Recommendations
+                resultHTML += `<div style="margin-top: 20px;">`;
+                if (result.risk_category === 'HIGH') {
+                    resultHTML += `
+                        <div class="recommendation">
+                            <h5>🚨 High Risk - Immediate Actions</h5>
+                            <p>• Schedule appointment with primary care physician<br>
+                               • Get comprehensive blood work done<br>
+                               • Consider specialist referral<br>
+                               • Monitor vital signs daily</p>
+                        </div>
+                    `;
+                } else if (result.risk_category === 'MODERATE') {
+                    resultHTML += `
+                        <div class="recommendation">
+                            <h5>⚡ Moderate Risk - Preventive Actions</h5>
+                            <p>• Schedule regular check-ups every 3-6 months<br>
+                               • Make lifestyle modifications<br>
+                               • Increase physical activity<br>
+                               • Review diet and nutrition</p>
+                        </div>
+                    `;
+                } else {
+                    resultHTML += `
+                        <div class="recommendation">
+                            <h5>✅ Low Risk - Maintain Healthy Habits</h5>
+                            <p>• Maintain current lifestyle<br>
+                               • Annual health screening<br>
+                               • Continue regular exercise<br>
+                               • Keep healthy diet</p>
+                        </div>
+                    `;
+                }
+
+                resultHTML += `
+                    <div class="recommendation">
+                        <h5>💡 Long-term Prevention Strategy</h5>
+                        <p>• Exercise: 150 min/week moderate activity<br>
+                           • Diet: Mediterranean or DASH diet<br>
+                           • Weight Management: Maintain healthy BMI<br>
+                           • Stress Management: Meditation/yoga<br>
+                           • Sleep: 7-9 hours per night<br>
+                           • No Smoking: Quit if current smoker</p>
+                    </div>
+                </div></div>`;
+
+                document.getElementById('prediction-results').innerHTML = resultHTML;
+            } catch (error) {
+                document.getElementById('prediction-results').innerHTML = `
+                    <div class="error">❌ Error: ${error.response?.data?.error || 'Failed to predict risk'}</div>
+                `;
+            }
+
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        // Initialize on page load
+    </script>
+</body>
+</html>
